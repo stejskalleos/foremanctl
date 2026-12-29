@@ -1,0 +1,8 @@
+---
+help: |
+  Setup libvirt with a 'provision' network for the libvirt DHCP and DNS providers
+variables:
+  libvirt_tftp:
+    parameter: --tftp
+    help: Serve TFTP and set the PXE boot file on the provision network (needs a TFTP root at /var/lib/tftpboot)
+    action: store_true

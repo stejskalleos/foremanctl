@@ -103,6 +103,8 @@ Additonally, you can run [smoker](https://github.com/theforeman/smoker) based te
 ./forge smoker
 ```
 
+For the development-only libvirt DHCP and DNS providers (`./forge libvirt`), see [Libvirt DHCP and DNS providers](docs/developer/libvirt-dhcp-dns.md).
+
 ## Service Configuration
 
 Configuration files for services are stored as [podman secrets](https://docs.podman.io/en/latest/markdown/podman-secret-create.1.html) and mounted into the container at the expected locations. These configuration files can be listed:

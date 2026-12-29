@@ -16,7 +16,7 @@ Please update this file as check usage evolves.
 
 ### check_features
 - **Description**: Ensures that all foremanctl features requested (via the `--feature` flag) are valid.
-- **Fail state**: Fails when requested features are not recognized by foremanctl.
+- **Fail state**: Fails when requested features are not recognized by foremanctl. Also fails when the libvirt DHCP or DNS provider is used with a local connection URI and no libvirt socket exists in `/run/libvirt`.
 - **Rationale**: This check handles input sanitization for `--feature`.
 
 ### check_foreman_api

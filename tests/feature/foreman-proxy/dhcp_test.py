@@ -13,15 +13,24 @@ def test_dhcp_feature_present(proxy_v2_features):
     assert 'dhcp' in proxy_v2_features
 
 
+@pytest.fixture(scope="module")
+def kea_provider(obsah_params):
+    """Skip Kea-specific tests when another DHCP provider is deployed."""
+    provider = obsah_params.get('foreman_proxy_dhcp_provider', 'kea')
+    if provider != 'kea':
+        pytest.skip(f"DHCP provider is {provider}, not kea")
+
+
 @pytest.mark.feature('dhcp')
-def test_dhcp_provider(proxy_v2_features):
-    """Verify DHCP uses the Kea provider."""
+def test_dhcp_provider(proxy_v2_features, obsah_params):
+    """Verify DHCP uses the configured provider (Kea by default)."""
+    provider = obsah_params.get('foreman_proxy_dhcp_provider', 'kea')
     settings = proxy_v2_features['dhcp'].get('settings', {})
-    assert settings.get('use_provider') == 'dhcp_kea'
+    assert settings.get('use_provider') == f'dhcp_{provider}'
 
 
 @pytest.mark.feature('dhcp')
-def test_dhcp_kea_capabilities(proxy_v2_features):
+def test_dhcp_kea_capabilities(kea_provider, proxy_v2_features):
     """Verify Kea DHCP provider capabilities."""
     capabilities = proxy_v2_features['dhcp'].get('capabilities', [])
 
@@ -30,7 +39,7 @@ def test_dhcp_kea_capabilities(proxy_v2_features):
 
 
 @pytest.mark.feature('dhcp')
-def test_dhcp_kea_list_subnets(curl_request, proxy_base_url):
+def test_dhcp_kea_list_subnets(kea_provider, curl_request, proxy_base_url):
     """Verify subnet discovery through the Smart Proxy DHCP API."""
     response = curl_request(
         "dhcp",
@@ -52,7 +61,7 @@ def test_dhcp_kea_list_subnets(curl_request, proxy_base_url):
 
 @pytest.mark.feature('dhcp')
 def test_dhcp_kea_create_and_delete_reservation(
-    curl_request, proxy_base_url
+    kea_provider, curl_request, proxy_base_url
 ):
     """Verify reservation CRUD through the Smart Proxy DHCP API."""
     network = "192.168.122.0"

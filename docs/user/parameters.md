@@ -188,11 +188,11 @@ There are multiple use cases from the users perspective that dictate what parame
 | `--tftp-root` | Absolute directory on the host running the Smart Proxy. Defaults to `/var/lib/tftpboot`. Foremanctl creates it if missing and configures ownership and permissions for Smart Proxy. | `--foreman-proxy-tftp-root` |
 | `--tftp-servername` | TFTP server hostname or IP address that booting clients can reach. An IP address avoids depending on client DNS. Defaults to the Smart Proxy hostname if not specified. | `--foreman-proxy-tftp-servername` |
 | `--add-feature dns` | Enable DNS feature | `--foreman-proxy-dns` |
-| `--dns-provider` | Select DNS provider (`nsupdate`, `infoblox`) | `--foreman-proxy-dns-provider` |
+| `--dns-provider` | Select DNS provider (`nsupdate`, `infoblox`, `libvirt`; `libvirt` is for development and testing only) | `--foreman-proxy-dns-provider` |
 | `--dns-server` | Configure the target DNS server | `--foreman-proxy-dns-server` |
 | `--dns-nsupdate-keyfile` | Configure the key for the target DNS server | `--foreman-proxy-keyfile` |
 | `--add-feature dhcp` | Enable DHCP feature | `--foreman-proxy-dhcp` |
-| `--dhcp-provider` | Select DHCP provider (`kea`, `infoblox`) | `--foreman-proxy-dhcp-provider` |
+| `--dhcp-provider` | Select DHCP provider (`kea`, `infoblox`, `libvirt`; `libvirt` is for development and testing only) | `--foreman-proxy-dhcp-provider` |
 | `--dhcp-server` | Hostname or IPv4 address (not a URL) of the DHCP server to manage. Required with `--dhcp-provider infoblox`, where it is the Infoblox grid master | `--foreman-proxy-dhcp-server` |
 | `--foreman-proxy-dhcp-infoblox-username` | Infoblox username for DHCP management | `--foreman-proxy-plugin-dhcp-infoblox-username` |
 | `--foreman-proxy-dhcp-infoblox-password` | Infoblox password for DHCP management. Persisted in plain text in the foremanctl parameters file, like other persisted passwords | `--foreman-proxy-plugin-dhcp-infoblox-password` |
@@ -204,6 +204,8 @@ There are multiple use cases from the users perspective that dictate what parame
 | `--foreman-proxy-dns-infoblox-password` | Infoblox password for DNS management. Persisted in plain text in the foremanctl parameters file, like other persisted passwords | `--foreman-proxy-plugin-dns-infoblox-password` |
 | `--foreman-proxy-dns-infoblox-dns-view` | Infoblox DNS view to use | `--foreman-proxy-plugin-dns-infoblox-dns-view` |
 | `--foreman-proxy-dns-infoblox-dns-server` | Hostname or IPv4 address (not a URL) of the Infoblox grid DNS server | `--foreman-proxy-plugin-dns-infoblox-dns-server` |
+| `--foreman-proxy-libvirt-connection` | Libvirt connection URI (default `qemu:///system`), shared by the libvirt DHCP and DNS providers. Development and testing only. See the [developer guide](../developer/libvirt-dhcp-dns.md) | `--foreman-proxy-libvirt-connection` |
+| `--foreman-proxy-libvirt-network` | Libvirt network name (default `default`), shared by the libvirt DHCP and DNS providers. Development and testing only | `--foreman-proxy-libvirt-network` |
 
 ### Unmapped
 
@@ -227,8 +229,6 @@ There are multiple use cases from the users perspective that dictate what parame
 | `--foreman-proxy-dhcp-key-secret` | | foreman_proxy | dhcp_key_secret |
 | `--foreman-proxy-dhcp-ipxefilename` | | foreman_proxy | dhcp_ipxefilename |
 | `--foreman-proxy-dhcp-ipxe-bootstrap` | | foreman_proxy | dhcp_ipxe_bootstrap |
-| `--foreman-proxy-libvirt-network` | | foreman_proxy | libvirt_network |
-| `--foreman-proxy-libvirt-url` | | foreman_proxy | libvirt_url |
 | `--foreman-proxy-plugin-dns-powerdns-rest-api-key` | | foreman_proxy::plugin::dns_powerdns | rest_api_key |
 | `--foreman-proxy-plugin-dns-powerdns-rest-url` | | foreman_proxy::plugin::dns_powerdns | rest_url |
 | `--foreman-proxy-plugin-dns-route53-aws-access-key` | | foreman_proxy::plugin::dns_route53 | aws_access_key |

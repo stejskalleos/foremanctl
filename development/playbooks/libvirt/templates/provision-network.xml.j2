@@ -1,0 +1,16 @@
+<network>
+  <name>{{ libvirt_network_name }}</name>
+  <forward mode='nat'/>
+  <domain name='{{ libvirt_network_domain }}'/>
+  <ip address='{{ libvirt_network_address }}' netmask='255.255.255.0'>
+{% if libvirt_tftp | default(false) | bool %}
+    <tftp root='/var/lib/tftpboot'/>
+{% endif %}
+    <dhcp>
+      <range start='{{ libvirt_network_prefix }}.100' end='{{ libvirt_network_prefix }}.200'/>
+{% if libvirt_tftp | default(false) | bool %}
+      <bootp file='pxelinux.0' server='{{ libvirt_network_address }}'/>
+{% endif %}
+    </dhcp>
+  </ip>
+</network>

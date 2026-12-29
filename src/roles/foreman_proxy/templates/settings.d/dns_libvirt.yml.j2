@@ -1,0 +1,4 @@
+---
+:enabled: {{ feature_enabled }}
+:url: {{ foreman_proxy_libvirt_connection | to_json }}
+:network: {{ foreman_proxy_libvirt_network | to_json }}

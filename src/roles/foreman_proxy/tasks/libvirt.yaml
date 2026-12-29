@@ -1,0 +1,44 @@
+---
+# The libvirt DHCP and DNS providers (development and testing only) talk to libvirt
+# through its UNIX socket when the connection URI is local (e.g. qemu:///system).
+# The host needs a user with the container's uid and auth_unix_rw = "none"; see
+# docs/developer/libvirt-dhcp-dns.md. SecurityLabelDisable is required, SELinux denies the socket otherwise.
+- name: Manage the libvirt socket mount
+  vars:
+    _libvirt_used: >-
+      {{ (enabled_features | has_feature('dhcp') and foreman_proxy_dhcp_provider == 'libvirt')
+         or (enabled_features | has_feature('dns') and foreman_proxy_dns_provider | default('') == 'libvirt') }}
+    _libvirt_local: "{{ foreman_proxy_libvirt_connection is match('^[a-z]+(\\+unix)?:///') }}"
+  block:
+    - name: Mount the host libvirt socket directory
+      ansible.builtin.copy:
+        dest: /etc/containers/systemd/foreman-proxy.container.d/libvirt.conf
+        # Mount the directory, not the socket: libvirt recreates its sockets on restart.
+        content: |
+          [Container]
+          Volume=/run/libvirt:/run/libvirt
+          SecurityLabelDisable=true
+        mode: '0644'
+        owner: root
+        group: root
+      when: _libvirt_used | bool and _libvirt_local | bool
+      notify:
+        - Restart Foreman Proxy
+        - Refresh Foreman Proxy
+
+    - name: Remove the libvirt socket mount
+      ansible.builtin.file:
+        path: /etc/containers/systemd/foreman-proxy.container.d/libvirt.conf
+        state: absent
+      when: not (_libvirt_used | bool and _libvirt_local | bool)
+      notify:
+        - Restart Foreman Proxy
+        - Refresh Foreman Proxy
+
+    - name: Warn about remote libvirt connections
+      ansible.builtin.debug:
+        msg: >-
+          --foreman-proxy-libvirt-connection {{ foreman_proxy_libvirt_connection }} is not a local
+          libvirt URI. Foremanctl does not mount anything for it; make sure the Smart Proxy
+          container can reach and authenticate to it.
+      when: _libvirt_used | bool and not _libvirt_local | bool

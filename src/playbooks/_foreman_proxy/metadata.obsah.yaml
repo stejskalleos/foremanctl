@@ -61,10 +61,11 @@ variables:
   # DHCP settings
   foreman_proxy_dhcp_provider:
     parameter: --dhcp-provider
-    help: "DHCP provider to use (default: kea)."
+    help: "DHCP provider to use (default: kea). libvirt: development and testing only, not supported in production."
     choices:
       - kea
       - infoblox
+      - libvirt
   foreman_proxy_dhcp_server:
     parameter: --dhcp-server
     help: >-
@@ -125,10 +126,11 @@ variables:
   # DNS settings
   foreman_proxy_dns_provider:
     parameter: --dns-provider
-    help: DNS provider to use.
+    help: "DNS provider to use. libvirt: development and testing only, not supported in production."
     choices:
       - nsupdate
       - infoblox
+      - libvirt
   foreman_proxy_dns_nsupdate_keyfile:
     parameter: --dns-nsupdate-keyfile
     help: Key file to be used to authenticate with the DNS server
@@ -150,6 +152,14 @@ variables:
     parameter: --foreman-proxy-dns-infoblox-dns-server
     help: Hostname or IPv4 address (not a URL) of the Infoblox grid DNS server.
     type: FQDN
+
+  # Libvirt settings (shared by the DHCP and DNS providers)
+  foreman_proxy_libvirt_connection:
+    parameter: --foreman-proxy-libvirt-connection
+    help: "Libvirt connection URI (default: qemu:///system). Development and testing only."
+  foreman_proxy_libvirt_network:
+    parameter: --foreman-proxy-libvirt-network
+    help: "Libvirt network name (default: default). Development and testing only."
 
 constraints:
   required_together:

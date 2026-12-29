@@ -51,6 +51,7 @@ Developer docs:
 - [Check roles](docs/developer/checks.md) - How to integrate check roles; update as checks are created/modified
 - [Container Image Builds](docs/developer/container-image-builds.md) - Info on image naming, registries
 - [Deployment Architecture](docs/developer/deployment.md)
+- [Libvirt DHCP and DNS](docs/developer/libvirt-dhcp-dns.md) - Dev-only libvirt providers, socket access, `forge libvirt`
 - [Development Environment](docs/developer/development-environment.md) - Dev environment setup with Foreman from source
 - [How to Add a Feature](docs/developer/how-to-add-a-feature.md) - End-to-end feature development
 - [Playbooks and Roles](docs/developer/playbooks-and-roles.md) - Playbook structure, naming, metadata

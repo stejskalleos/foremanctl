@@ -1,0 +1,96 @@
+---
+- name: Libvirt development setup for the libvirt DHCP and DNS providers
+  hosts:
+    - quadlet
+  become: true
+
+  vars:
+    libvirt_network_name: provision
+    libvirt_network_domain: example.com
+    libvirt_network_prefix: 192.168.73
+    libvirt_network_address: "{{ libvirt_network_prefix }}.1"
+    libvirt_tftp: false
+
+  tasks:
+    - name: Install libvirt packages
+      ansible.builtin.package:
+        name:
+          - libvirt-daemon-driver-network
+          - libvirt-daemon-driver-qemu
+          - qemu-kvm-core
+          - libvirt-client
+          - dnsmasq
+        state: present
+
+    # The Smart Proxy container runs as uid 991, which has no host account. libvirt looks the
+    # caller up by uid, so create one, and skip polkit (no agent can answer it). Dev only.
+    - name: Create a host account for the Smart Proxy container uid
+      ansible.builtin.user:
+        name: foreman-proxy-ctr
+        uid: 991
+        system: true
+        create_home: false
+        shell: /sbin/nologin
+
+    - name: Allow unauthenticated read-write connections to virtqemud
+      ansible.builtin.lineinfile:
+        path: /etc/libvirt/virtqemud.conf
+        regexp: '^#?\s*auth_unix_rw\s*='
+        line: 'auth_unix_rw = "none"'
+        create: true
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Restart virtqemud
+
+    - name: Apply libvirt daemon configuration
+      ansible.builtin.meta: flush_handlers
+
+    - name: Enable and start the libvirt sockets
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+      loop:
+        - virtqemud.socket
+        - virtnetworkd.socket
+
+    - name: Check whether the libvirt network exists
+      ansible.builtin.command: virsh -c qemu:///system net-info {{ libvirt_network_name }}
+      register: libvirt_net_info
+      changed_when: false
+      failed_when: false
+
+    - name: Define the libvirt network
+      ansible.builtin.command:
+        cmd: virsh -c qemu:///system net-define /dev/stdin
+        stdin: "{{ lookup('ansible.builtin.template', 'templates/provision-network.xml.j2') }}"
+      changed_when: true
+      when: libvirt_net_info.rc != 0
+
+    - name: Autostart the libvirt network
+      ansible.builtin.command: virsh -c qemu:///system net-autostart {{ libvirt_network_name }}
+      changed_when: false
+
+    - name: Start the libvirt network
+      ansible.builtin.command: virsh -c qemu:///system net-start {{ libvirt_network_name }}
+      register: libvirt_net_start
+      changed_when: libvirt_net_start.rc == 0
+      failed_when: libvirt_net_start.rc != 0 and 'already active' not in libvirt_net_start.stderr
+
+    - name: Read the libvirt network state
+      ansible.builtin.command: virsh -c qemu:///system net-info {{ libvirt_network_name }}
+      register: libvirt_net_final
+      changed_when: false
+
+    - name: Verify the libvirt network is active
+      ansible.builtin.assert:
+        that:
+          - libvirt_net_final.stdout is regex('Active:\s+yes')
+        fail_msg: "Libvirt network {{ libvirt_network_name }} is not active"
+
+  handlers:
+    - name: Restart virtqemud
+      ansible.builtin.systemd:
+        name: virtqemud.service
+        state: restarted

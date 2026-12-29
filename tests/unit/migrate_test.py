@@ -443,6 +443,77 @@ class TestParameterMapping:
         assert 'foreman_proxy_dns_nsupdate_keyfile' not in result['mapped']
         assert result['unmappable'] == []
 
+    def test_dhcp_libvirt_mapping(self):
+        """Map the libvirt DHCP provider with its connection and network."""
+        result = migrate_answers.apply_mappings({
+            'foreman_proxy': {
+                'dhcp': True,
+                'dhcp_provider': 'libvirt',
+                'libvirt_connection': 'qemu:///system',
+                'libvirt_network': 'provision',
+            },
+        })
+
+        assert has_feature(result['mapped']['features'], 'dhcp')
+        assert result['mapped']['foreman_proxy_dhcp_provider'] == 'libvirt'
+        assert result['mapped']['foreman_proxy_libvirt_connection'] == 'qemu:///system'
+        assert result['mapped']['foreman_proxy_libvirt_network'] == 'provision'
+        assert 'foreman_proxy_dns_provider' not in result['mapped']
+        assert result['unmappable'] == []
+
+    def test_dns_libvirt_mapping(self):
+        """Map the libvirt DNS provider with its connection and network."""
+        result = migrate_answers.apply_mappings({
+            'foreman_proxy': {
+                'dns': True,
+                'dns_provider': 'libvirt',
+                'libvirt_connection': 'qemu:///system',
+                'libvirt_network': 'provision',
+            },
+        })
+
+        assert has_feature(result['mapped']['features'], 'dns')
+        assert result['mapped']['foreman_proxy_dns_provider'] == 'libvirt'
+        assert result['mapped']['foreman_proxy_libvirt_connection'] == 'qemu:///system'
+        assert result['mapped']['foreman_proxy_libvirt_network'] == 'provision'
+        assert 'foreman_proxy_dhcp_provider' not in result['mapped']
+        assert result['unmappable'] == []
+
+    def test_dhcp_and_dns_libvirt_mapping(self):
+        """Both services on libvirt share one connection and network."""
+        result = migrate_answers.apply_mappings({
+            'foreman_proxy': {
+                'dhcp': True,
+                'dhcp_provider': 'libvirt',
+                'dns': True,
+                'dns_provider': 'libvirt',
+                'libvirt_connection': 'qemu:///system',
+                'libvirt_network': 'default',
+            },
+        })
+
+        assert result['mapped']['foreman_proxy_dhcp_provider'] == 'libvirt'
+        assert result['mapped']['foreman_proxy_dns_provider'] == 'libvirt'
+        assert result['mapped']['foreman_proxy_libvirt_network'] == 'default'
+        assert result['unmappable'] == []
+
+    def test_libvirt_defaults_without_libvirt_provider_are_not_migrated(self):
+        """The libvirt defaults in the answers are dropped when neither service uses libvirt."""
+        result = migrate_answers.apply_mappings({
+            'foreman_proxy': {
+                'dhcp': False,
+                'dhcp_provider': 'isc',
+                'dns': False,
+                'dns_provider': 'nsupdate',
+                'libvirt_connection': 'qemu:///system',
+                'libvirt_network': 'default',
+            },
+        })
+
+        assert 'foreman_proxy_libvirt_connection' not in result['mapped']
+        assert 'foreman_proxy_libvirt_network' not in result['mapped']
+        assert result['unmappable'] == []
+
     def test_disabled_services_with_default_providers_are_not_reported(self):
         """Installer defaults (services disabled, isc/nsupdate providers) produce no features and no noise."""
         result = migrate_answers.apply_mappings({

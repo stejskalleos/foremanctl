@@ -78,12 +78,17 @@ foreman_proxy_dns_infoblox_password:  # noqa: no-empty-defaults
 foreman_proxy_dns_infoblox_dns_view: default
 foreman_proxy_dns_infoblox_dns_server:  # noqa: no-empty-defaults
 
+# Libvirt DHCP and DNS settings (development and testing only), shared by both providers
+foreman_proxy_libvirt_connection: qemu:///system
+foreman_proxy_libvirt_network: default
+
 foreman_proxy_with_pulp_mirror: "{{ pulp_mirror | default(false) }}"
 
 # DHCP settings
 foreman_proxy_dhcp_provider_list:
   - dhcp_kea
   - dhcp_infoblox
+  - dhcp_libvirt
 foreman_proxy_dhcp_provider: kea
 foreman_proxy_dhcp_provider_name: "dhcp_{{ foreman_proxy_dhcp_provider }}"
 foreman_proxy_dhcp_server: # noqa: no-empty-defaults
@@ -101,6 +106,7 @@ foreman_proxy_dhcp_kea_ca_certificate: null # noqa: no-empty-defaults
 foreman_proxy_dns_provider_list:
   - dns_nsupdate
   - dns_infoblox
+  - dns_libvirt
 foreman_proxy_dns_provider: "{{ undef(hint='You must specify a DNS provider to use') }}"
 foreman_proxy_dns_provider_name: "dns_{{ foreman_proxy_dns_provider }}"
 foreman_proxy_dns_ttl: 86400

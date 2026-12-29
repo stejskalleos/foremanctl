@@ -163,6 +163,8 @@ provider has a Foremanctl equivalent:
 |--------------------|-------------------|
 | `foreman_proxy::dhcp_provider: infoblox` | `dhcp` feature, `--dhcp-provider infoblox`; `foreman_proxy::dhcp_server` and the `foreman_proxy::plugin::dhcp::infoblox` settings are migrated |
 | `foreman_proxy::dns_provider: infoblox` | `dns` feature, `--dns-provider infoblox`; the `foreman_proxy::plugin::dns::infoblox` settings are migrated |
+| `foreman_proxy::dhcp_provider: libvirt` | `dhcp` feature, `--dhcp-provider libvirt`; `foreman_proxy::libvirt_connection` and `foreman_proxy::libvirt_network` are migrated. Development and testing only |
+| `foreman_proxy::dns_provider: libvirt` | `dns` feature, `--dns-provider libvirt`; `foreman_proxy::libvirt_connection` and `foreman_proxy::libvirt_network` are migrated. Development and testing only |
 | `foreman_proxy::dns_provider: nsupdate` | `dns` feature, `--dns-provider nsupdate`; `foreman_proxy::dns_server` and `foreman_proxy::keyfile` are migrated |
 
 Any other provider of an enabled service (for example ISC DHCP) is reported as

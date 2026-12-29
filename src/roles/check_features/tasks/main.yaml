@@ -67,3 +67,30 @@
     - foreman_proxy_dhcp_provider | default('kea') == 'infoblox'
     - enabled_features | has_feature('dns')
     - foreman_proxy_dns_provider | default('') == 'infoblox'
+
+- name: Validate the libvirt socket exists for local libvirt connections
+  vars:
+    _libvirt_dhcp: "{{ enabled_features | has_feature('dhcp') and foreman_proxy_dhcp_provider | default('kea') == 'libvirt' }}"
+    _libvirt_dns: "{{ enabled_features | has_feature('dns') and foreman_proxy_dns_provider | default('') == 'libvirt' }}"
+    _libvirt_connection: "{{ foreman_proxy_libvirt_connection | default('qemu:///system') }}"
+  when:
+    - _libvirt_dhcp | bool or _libvirt_dns | bool
+    - _libvirt_connection is match('^[a-z]+(\\+unix)?:///')
+  block:
+    - name: Check for the libvirt sockets
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /run/libvirt/virtqemud-sock
+        - /run/libvirt/libvirt-sock
+      register: check_features_libvirt_sockets
+
+    - name: Validate a libvirt socket is present
+      ansible.builtin.assert:
+        that:
+          - check_features_libvirt_sockets.results | selectattr('stat.exists') | list | length > 0
+        fail_msg: |
+          ERROR: libvirt is not running on this host, or its socket is missing.
+
+          Install and start libvirt. See docs/developer/libvirt-dhcp-dns.md for the required host setup.
+          See docs/developer/libvirt-dhcp-dns.md.

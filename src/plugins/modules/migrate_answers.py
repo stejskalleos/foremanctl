@@ -107,6 +107,10 @@ PROVIDER_MIGRATIONS = {
             'infoblox': {
                 'dhcp_server': 'foreman_proxy_dhcp_server',
             },
+            'libvirt': {
+                'libvirt_connection': 'foreman_proxy_libvirt_connection',
+                'libvirt_network': 'foreman_proxy_libvirt_network',
+            },
         },
     },
     'dns': {
@@ -114,6 +118,10 @@ PROVIDER_MIGRATIONS = {
         'provider_param': 'foreman_proxy_dns_provider',
         'providers': {
             'infoblox': {},
+            'libvirt': {
+                'libvirt_connection': 'foreman_proxy_libvirt_connection',
+                'libvirt_network': 'foreman_proxy_libvirt_network',
+            },
             'nsupdate': {
                 'dns_server': 'foreman_proxy_dns_server',
                 'keyfile': 'foreman_proxy_dns_nsupdate_keyfile',
@@ -218,6 +226,10 @@ PARAMETER_MAP = {
      ('foreman_proxy', 'dns_provider'): 'IGNORE',
      ('foreman_proxy', 'dns_server'): 'IGNORE',
      ('foreman_proxy', 'keyfile'): 'IGNORE',
+     # Shared by the libvirt DHCP and DNS providers; only mapped through PROVIDER_MIGRATIONS,
+     # since the installer answers carry these defaults even when libvirt is not used
+     ('foreman_proxy', 'libvirt_connection'): 'IGNORE',
+     ('foreman_proxy', 'libvirt_network'): 'IGNORE',
      ('foreman_proxy::plugin::dhcp::infoblox', 'username'): 'foreman_proxy_dhcp_infoblox_username',
      ('foreman_proxy::plugin::dhcp::infoblox', 'password'): 'foreman_proxy_dhcp_infoblox_password',
      ('foreman_proxy::plugin::dhcp::infoblox', 'dns_view'): 'foreman_proxy_dhcp_infoblox_dns_view',
