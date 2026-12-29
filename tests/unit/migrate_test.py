@@ -404,7 +404,7 @@ class TestParameterMapping:
     def test_enabled_dns_with_unsupported_provider_is_unmappable(self):
         """Enabled DNS with a provider foremanctl does not support is flagged for manual review."""
         result = migrate_answers.apply_mappings({
-            'foreman_proxy': {'dns': True, 'dns_provider': 'nsupdate_gss'},
+            'foreman_proxy': {'dns': True, 'dns_provider': 'route53'},
         })
 
         assert result['mapped']['features'] == ['foreman-proxy']
@@ -426,6 +426,54 @@ class TestParameterMapping:
         assert result['mapped']['foreman_proxy_dns_server'] == '127.0.0.1'
         assert result['mapped']['foreman_proxy_dns_nsupdate_keyfile'] == '/etc/rndc.key'
         assert result['unmappable'] == []
+
+    def test_dns_nsupdate_gss_mapping(self):
+        """Enabled nsupdate_gss DNS is migrated with its server, keytab and principal."""
+        result = migrate_answers.apply_mappings({
+            'foreman_proxy': {
+                'dns': True,
+                'dns_provider': 'nsupdate_gss',
+                'dns_server': 'dc1.ad.example.com',
+                'dns_tsig_keytab': '/etc/foreman-proxy/dns.keytab',
+                'dns_tsig_principal': 'foremanproxy/sat.example.com@AD.EXAMPLE.COM',
+                'keyfile': '/etc/rndc.key',
+            },
+        })
+
+        assert result['mapped']['features'] == ['foreman-proxy', 'dns']
+        assert result['mapped']['foreman_proxy_dns_provider'] == 'nsupdate_gss'
+        assert result['mapped']['foreman_proxy_dns_server'] == 'dc1.ad.example.com'
+        assert result['mapped']['foreman_proxy_dns_tsig_keytab'] == '/etc/foreman-proxy/dns.keytab'
+        assert result['mapped']['foreman_proxy_dns_tsig_principal'] == 'foremanproxy/sat.example.com@AD.EXAMPLE.COM'
+        assert 'foreman_proxy_dns_nsupdate_keyfile' not in result['mapped']
+        assert result['unmappable'] == []
+        assert len([w for w in result['warnings'] if 'nsupdate_gss' in w]) == 1
+
+    def test_dns_nsupdate_ignores_tsig_settings(self):
+        """The installer's always-present tsig defaults are not carried over for nsupdate."""
+        result = migrate_answers.apply_mappings({
+            'foreman_proxy': {
+                'dns': True,
+                'dns_provider': 'nsupdate',
+                'dns_server': '127.0.0.1',
+                'keyfile': '/etc/rndc.key',
+                'dns_tsig_keytab': '/etc/foreman-proxy/dns.keytab',
+                'dns_tsig_principal': 'foremanproxy/sat.example.com@EXAMPLE.COM',
+            },
+        })
+
+        assert not [key for key in result['mapped'] if key.startswith('foreman_proxy_dns_tsig_')]
+        assert result['unmappable'] == []
+
+    def test_disabled_dns_with_nsupdate_gss_provider_does_not_enable_feature(self):
+        """A disabled DNS service does not enable dns even if the provider is still nsupdate_gss."""
+        result = migrate_answers.apply_mappings({
+            'foreman_proxy': {'dns': False, 'dns_provider': 'nsupdate_gss'},
+        })
+
+        assert result['mapped']['features'] == ['foreman-proxy']
+        assert 'foreman_proxy_dns_provider' not in result['mapped']
+        assert not any('nsupdate_gss' in w for w in result['warnings'])
 
     def test_dns_infoblox_ignores_nsupdate_settings(self):
         """nsupdate-only settings are not carried over when DNS uses Infoblox."""

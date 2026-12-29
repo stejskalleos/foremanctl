@@ -18,41 +18,64 @@
     group: named
     mode: '0640'
 
-- name: Copy the base zone files
-  ansible.builtin.copy:
-    src: empty.zone
+- name: Render the base zone files
+  ansible.builtin.template:
+    src: empty.zone.j2
     dest: "/var/named/{{ item }}.db"
     owner: root
     group: named
     mode: '0640'
-  loop:
-    - example.test
-    - 2.0.192.in-addr.arpa
-    - 8.b.d.0.1.0.0.2.ip6.arpa
+  loop: "{{ bind_zones }}"
+  register: bind_zone_files
+
+- name: Reset the zones when a zone file changed  # noqa: no-handler
+  when: bind_zone_files is changed
+  block:
+    # A changed zone file together with an old journal makes named refuse to load the zone.
+    - name: Stop BIND
+      ansible.builtin.service:
+        name: named
+        state: stopped
+
+    - name: Remove zone journals
+      ansible.builtin.file:
+        path: "/var/named/{{ item }}.db.jnl"
+        state: absent
+      loop: "{{ bind_zones }}"
+
+- name: Configure GSS-TSIG key tab in the options block
+  ansible.builtin.lineinfile:
+    path: /etc/named.conf
+    line: "\ttkey-gssapi-keytab \"/etc/named.keytab\";"
+    insertafter: '^options \{'
+    state: "{{ 'present' if bind_gss else 'absent' }}"
+    validate: named-checkconf %s
+  notify: Restart named
 
 - name: Configure example.test zone
   ansible.builtin.blockinfile:
     path: /etc/named.conf
+    validate: named-checkconf %s
     block: |
       include "/etc/named/rndc.key";
-      zone "example.test" {
+      {% for zone in bind_zones %}
+      zone "{{ zone }}" {
            type primary;
-           file "example.test.db";
+           file "{{ zone }}.db";
+      {% if bind_gss %}
+           update-policy { grant rndc-key zonesub ANY; grant "foremanproxy/{{ ansible_facts['fqdn'] }}@EXAMPLE.TEST" zonesub ANY; };
+      {% else %}
            allow-update { key "rndc-key"; };
+      {% endif %}
       };
-      zone "2.0.192.in-addr.arpa" {
-           type primary;
-           file "2.0.192.in-addr.arpa.db";
-           allow-update { key "rndc-key"; };
-      };
-      zone "8.b.d.0.1.0.0.2.ip6.arpa" {
-           type primary;
-           file "8.b.d.0.1.0.0.2.ip6.arpa.db";
-           allow-update { key "rndc-key"; };
-      };
+      {% endfor %}
+  notify: Restart named
 
 - name: Start BIND
   ansible.builtin.service:
     name: named
     state: started
     enabled: true
+
+- name: Apply BIND configuration changes now
+  ansible.builtin.meta: flush_handlers

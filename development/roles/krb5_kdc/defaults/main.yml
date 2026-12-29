@@ -1,0 +1,7 @@
+---
+krb5_kdc_realm: EXAMPLE.TEST
+krb5_kdc_principals:
+  - principal: "DNS/{{ ansible_facts['fqdn'] }}@{{ krb5_kdc_realm }}"
+    keytab: /etc/named.keytab
+  - principal: "foremanproxy/{{ ansible_facts['fqdn'] }}@{{ krb5_kdc_realm }}"
+    keytab: /root/dns.keytab

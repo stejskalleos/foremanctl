@@ -188,9 +188,12 @@ There are multiple use cases from the users perspective that dictate what parame
 | `--tftp-root` | Absolute directory on the host running the Smart Proxy. Defaults to `/var/lib/tftpboot`. Foremanctl creates it if missing and configures ownership and permissions for Smart Proxy. | `--foreman-proxy-tftp-root` |
 | `--tftp-servername` | TFTP server hostname or IP address that booting clients can reach. An IP address avoids depending on client DNS. Defaults to the Smart Proxy hostname if not specified. | `--foreman-proxy-tftp-servername` |
 | `--add-feature dns` | Enable DNS feature | `--foreman-proxy-dns` |
-| `--dns-provider` | Select DNS provider (`nsupdate`, `infoblox`) | `--foreman-proxy-dns-provider` |
-| `--dns-server` | Configure the target DNS server | `--foreman-proxy-dns-server` |
+| `--dns-provider` | Select DNS provider (`nsupdate`, `infoblox`, `nsupdate_gss`) | `--foreman-proxy-dns-provider` |
+| `--dns-server` | Configure the target DNS server (hostname or IP address). With `nsupdate_gss` it only selects the address; the Kerberos target comes from the zone's SOA | `--foreman-proxy-dns-server` |
 | `--dns-nsupdate-keyfile` | Configure the key for the target DNS server | `--foreman-proxy-keyfile` |
+| `--dns-tsig-keytab` | Path on the target host to the Kerberos keytab for `--dns-provider nsupdate_gss` | `--foreman-proxy-dns-tsig-keytab` |
+| `--dns-tsig-principal` | Kerberos principal including the realm for `--dns-provider nsupdate_gss` | `--foreman-proxy-dns-tsig-principal` |
+| `--dns-tsig-krb5-conf` | Optional path on the target host to a krb5.conf snippet for `nsupdate_gss`; new in foremanctl, no installer equivalent | new |
 | `--add-feature dhcp` | Enable DHCP feature | `--foreman-proxy-dhcp` |
 | `--dhcp-provider` | Select DHCP provider (`kea`, `infoblox`) | `--foreman-proxy-dhcp-provider` |
 | `--dhcp-server` | Hostname or IPv4 address (not a URL) of the DHCP server to manage. Required with `--dhcp-provider infoblox`, where it is the Infoblox grid master | `--foreman-proxy-dhcp-server` |

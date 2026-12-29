@@ -163,6 +163,7 @@ provider has a Foremanctl equivalent:
 |--------------------|-------------------|
 | `foreman_proxy::dhcp_provider: infoblox` | `dhcp` feature, `--dhcp-provider infoblox`; `foreman_proxy::dhcp_server` and the `foreman_proxy::plugin::dhcp::infoblox` settings are migrated |
 | `foreman_proxy::dns_provider: infoblox` | `dns` feature, `--dns-provider infoblox`; the `foreman_proxy::plugin::dns::infoblox` settings are migrated |
+| `foreman_proxy::dns_provider: nsupdate_gss` | `dns` feature, `--dns-provider nsupdate_gss`; `foreman_proxy::dns_server`, `dns_tsig_keytab` and `dns_tsig_principal` are migrated. The host `/etc/krb5.conf` is not migrated (a warning is shown), see [DNS with GSS-TSIG](user/dns-nsupdate-gss.md) |
 | `foreman_proxy::dns_provider: nsupdate` | `dns` feature, `--dns-provider nsupdate`; `foreman_proxy::dns_server` and `foreman_proxy::keyfile` are migrated |
 
 Any other provider of an enabled service (for example ISC DHCP) is reported as

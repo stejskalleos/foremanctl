@@ -52,6 +52,7 @@ Developer docs:
 - [Container Image Builds](docs/developer/container-image-builds.md) - Info on image naming, registries
 - [Deployment Architecture](docs/developer/deployment.md)
 - [Development Environment](docs/developer/development-environment.md) - Dev environment setup with Foreman from source
+- [DNS nsupdate_gss](docs/developer/dns-nsupdate-gss.md) - Test the GSS-TSIG DNS provider with `forge bind --gss` and `forge dns-check`
 - [How to Add a Feature](docs/developer/how-to-add-a-feature.md) - End-to-end feature development
 - [Playbooks and Roles](docs/developer/playbooks-and-roles.md) - Playbook structure, naming, metadata
 - [Testing](docs/developer/testing.md) - Additional info on test infrastructure, fixtures, patterns
@@ -59,6 +60,7 @@ Developer docs:
 User docs:
 - [Backup](docs/user/backup.md) - How to back up your data
 - [Certificates](docs/user/certificates.md) - Overview of certificate sources
+- [DNS with GSS-TSIG](docs/user/dns-nsupdate-gss.md) - Use the nsupdate_gss DNS provider with IdM or Active Directory
 - [Parameters](docs/user/parameters.md) - Map of Foreman installation parameters; update as parameters are created/modified
 - [Upgrade](docs/user/upgrade.md) - How to upgrade your Foreman server through foremanctl
 

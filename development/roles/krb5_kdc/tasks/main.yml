@@ -1,0 +1,85 @@
+---
+# bind creates the named group that owns the BIND keytab
+- name: Install the Kerberos KDC, client tools and BIND
+  ansible.builtin.package:
+    name:
+      - bind
+      - krb5-server
+      - krb5-workstation
+    state: present
+
+- name: Configure the EXAMPLE.TEST realm for clients
+  ansible.builtin.template:
+    src: krb5-example-test.conf.j2
+    dest: /etc/krb5.conf.d/example-test.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Configure the KDC
+  ansible.builtin.template:
+    src: kdc.conf.j2
+    dest: /var/kerberos/krb5kdc/kdc.conf
+    owner: root
+    group: root
+    mode: '0600'
+  notify: Restart krb5kdc
+
+- name: Create the Kerberos database
+  ansible.builtin.command:
+    cmd: >-
+      kdb5_util create -s -r {{ krb5_kdc_realm }}
+      -P "{{ lookup('ansible.builtin.password', '/dev/null', length=32, chars=['ascii_letters', 'digits']) }}"
+    creates: /var/kerberos/krb5kdc/principal
+  no_log: true
+
+- name: Start the KDC
+  ansible.builtin.service:
+    name: krb5kdc
+    state: started
+    enabled: true
+
+- name: Create the service principals
+  ansible.builtin.shell: |
+    set -o pipefail
+    kadmin.local -q "getprinc {{ item.principal }}" | grep -q '^Principal:' && exit 0
+    kadmin.local -q "addprinc -randkey {{ item.principal }}"
+    echo CREATED
+  args:
+    executable: /bin/bash
+  register: krb5_kdc_addprinc
+  changed_when: "'CREATED' in krb5_kdc_addprinc.stdout"
+  loop: "{{ krb5_kdc_principals }}"
+
+# Every ktadd bumps the key version number, so only export when the file is missing.
+- name: Export the keytabs
+  ansible.builtin.command:
+    cmd: kadmin.local -q "ktadd -k {{ item.keytab }} {{ item.principal }}"
+    creates: "{{ item.keytab }}"
+  loop: "{{ krb5_kdc_principals }}"
+
+- name: Set permissions on the BIND keytab
+  ansible.builtin.file:
+    path: /etc/named.keytab
+    owner: root
+    group: named
+    mode: '0640'
+
+- name: Restore the SELinux context of the BIND keytab
+  ansible.builtin.command: restorecon /etc/named.keytab
+  changed_when: false
+
+- name: Set permissions on the Smart Proxy keytab
+  ansible.builtin.file:
+    path: /root/dns.keytab
+    owner: root
+    group: root
+    mode: '0600'
+
+- name: Write the krb5 snippet for the Smart Proxy
+  ansible.builtin.template:
+    src: krb5-example-test.conf.j2
+    dest: /root/krb5-dns.conf
+    owner: root
+    group: root
+    mode: '0644'

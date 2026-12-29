@@ -129,14 +129,36 @@ variables:
     choices:
       - nsupdate
       - infoblox
+      - nsupdate_gss
   foreman_proxy_dns_nsupdate_keyfile:
     parameter: --dns-nsupdate-keyfile
     help: Key file to be used to authenticate with the DNS server
     type: AbsolutePath
   foreman_proxy_dns_server:
     parameter: --dns-server
-    help: Hostname of the DNS server to communicate with
+    help: >-
+      Hostname or IP address of the DNS server to send updates to. With
+      --dns-provider nsupdate_gss the Kerberos service principal is derived
+      from the zone's SOA primary name server, not from this value.
     type: FQDN
+  foreman_proxy_dns_tsig_keytab:
+    parameter: --dns-tsig-keytab
+    help: >-
+      Path on the target host to the Kerberos keytab used for GSS-TSIG DNS
+      updates (--dns-provider nsupdate_gss).
+    type: AbsolutePath
+  foreman_proxy_dns_tsig_principal:
+    parameter: --dns-tsig-principal
+    help: >-
+      Kerberos principal, including @REALM, used for GSS-TSIG DNS updates
+      (--dns-provider nsupdate_gss), e.g. foremanproxy/proxy.example.com@EXAMPLE.COM.
+  foreman_proxy_dns_tsig_krb5_conf:
+    parameter: --dns-tsig-krb5-conf
+    help: >-
+      Optional path on the target host to a krb5.conf snippet for GSS-TSIG
+      DNS updates. Without it, the realm is taken from --dns-tsig-principal
+      and the KDC is found through DNS SRV records.
+    type: AbsolutePath
   foreman_proxy_dns_infoblox_username:
     parameter: --foreman-proxy-dns-infoblox-username
     help: Infoblox username for DNS management.
@@ -157,7 +179,8 @@ constraints:
     - [foreman_proxy_dns_infoblox_dns_server, foreman_proxy_dns_infoblox_username, foreman_proxy_dns_infoblox_password]
   required_in_list:
     - [[[features, dns]], [foreman_proxy_dns_provider]]
-    - [[[features, dns], [foreman_proxy_dns_provider, nsupdate]], [foreman_proxy_dns_nsupdate_keyfile, foreman_proxy_dns_server]]
+    # nsupdate and nsupdate_gss are validated in check_features: obsah matches list values as substrings,
+    # so a constraint on 'nsupdate' would also fire for 'nsupdate_gss'.
     - - - [features, dhcp]
         - [foreman_proxy_dhcp_provider, infoblox]
       - - foreman_proxy_dhcp_server

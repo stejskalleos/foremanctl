@@ -67,3 +67,82 @@
     - foreman_proxy_dhcp_provider | default('kea') == 'infoblox'
     - enabled_features | has_feature('dns')
     - foreman_proxy_dns_provider | default('') == 'infoblox'
+
+- name: Validate nsupdate DNS settings
+  ansible.builtin.assert:
+    that:
+      - foreman_proxy_dns_server | default('', true) | trim | length > 0
+      - foreman_proxy_dns_nsupdate_keyfile | default('', true) | trim | length > 0
+    fail_msg: >-
+      ERROR: --dns-server and --dns-nsupdate-keyfile are required
+      when --dns-provider nsupdate is used.
+  when:
+    - enabled_features | has_feature('dns')
+    - foreman_proxy_dns_provider | default('') == 'nsupdate'
+
+- name: Validate GSS-TSIG DNS settings
+  when:
+    - enabled_features | has_feature('dns')
+    - foreman_proxy_dns_provider | default('') == 'nsupdate_gss'
+  block:
+    - name: Validate the required GSS-TSIG parameters are set
+      ansible.builtin.assert:
+        that:
+          - foreman_proxy_dns_server | default('', true) | trim | length > 0
+          - foreman_proxy_dns_tsig_keytab | default('', true) | trim | length > 0
+          - foreman_proxy_dns_tsig_principal | default('', true) | trim | length > 0
+        fail_msg: >-
+          ERROR: --dns-server, --dns-tsig-keytab and --dns-tsig-principal are required
+          when --dns-provider nsupdate_gss is used.
+
+    - name: Validate the GSS-TSIG principal includes a realm
+      ansible.builtin.assert:
+        that:
+          - foreman_proxy_dns_tsig_principal | default('', true) is match('^[^@\s]+@[^@\s]+$')
+        fail_msg: >-
+          ERROR: --dns-tsig-principal must be a Kerberos principal including the realm,
+          e.g. foremanproxy/proxy.example.com@EXAMPLE.COM.
+
+    - name: Check the GSS-TSIG keytab
+      ansible.builtin.stat:
+        path: "{{ foreman_proxy_dns_tsig_keytab }}"
+      register: check_features_dns_tsig_keytab
+
+    - name: Validate the GSS-TSIG keytab exists
+      ansible.builtin.assert:
+        that:
+          - check_features_dns_tsig_keytab.stat.exists
+          - check_features_dns_tsig_keytab.stat.isreg
+        fail_msg: >-
+          ERROR: --dns-tsig-keytab {{ foreman_proxy_dns_tsig_keytab }} does not exist on this host.
+          The keytab is read on every deployment; keep it in place.
+
+    - name: Check the GSS-TSIG krb5 configuration
+      ansible.builtin.stat:
+        path: "{{ foreman_proxy_dns_tsig_krb5_conf }}"
+      register: check_features_dns_tsig_krb5_stat
+      when: foreman_proxy_dns_tsig_krb5_conf | default(none) is truthy
+
+    - name: Validate the GSS-TSIG krb5 configuration exists
+      ansible.builtin.assert:
+        that:
+          - check_features_dns_tsig_krb5_stat.stat.exists
+          - check_features_dns_tsig_krb5_stat.stat.isreg
+        fail_msg: "ERROR: --dns-tsig-krb5-conf {{ foreman_proxy_dns_tsig_krb5_conf }} does not exist on this host."
+      when: foreman_proxy_dns_tsig_krb5_conf | default(none) is truthy
+
+    - name: Read the GSS-TSIG krb5 configuration
+      ansible.builtin.slurp:
+        path: "{{ foreman_proxy_dns_tsig_krb5_conf }}"
+      register: check_features_dns_tsig_krb5_conf
+      when: foreman_proxy_dns_tsig_krb5_conf | default(none) is truthy
+
+    - name: Validate the GSS-TSIG krb5 configuration has no include directives
+      ansible.builtin.assert:
+        that:
+          - not (check_features_dns_tsig_krb5_conf.content | b64decode is search('(?m)^\s*include(dir)?\s'))
+        fail_msg: >-
+          ERROR: --dns-tsig-krb5-conf must not contain include or includedir lines; the referenced
+          host paths do not exist inside the Smart Proxy container. Use [libdefaults], [realms]
+          and [domain_realm] sections only.
+      when: foreman_proxy_dns_tsig_krb5_conf | default(none) is truthy

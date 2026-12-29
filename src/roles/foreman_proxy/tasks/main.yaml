@@ -67,6 +67,9 @@
   loop_control:
     loop_var: feature_name
 
+- name: Configure GSS-TSIG DNS credentials
+  ansible.builtin.include_tasks: dns_nsupdate_gss.yaml
+
 - name: Run daemon reload to make Quadlet create the service files
   ansible.builtin.systemd:
     daemon_reload: true

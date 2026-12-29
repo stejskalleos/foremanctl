@@ -4,6 +4,8 @@
     - quadlet
   become: true
   roles:
+    - role: krb5_kdc
+      when: bind_gss | default(false)
     - role: bind
   tasks:
     - name: Fetch rndc key
@@ -11,3 +13,39 @@
         src: "/etc/named/rndc.key"
         dest: "{{ obsah_state_path }}/rndc.key"
         flat: true
+
+    - name: Verify GSS-TSIG updates against BIND
+      when: bind_gss | default(false)
+      block:
+        - name: Run a kinit and nsupdate -g round trip
+          ansible.builtin.shell: |
+            set -euo pipefail
+            export KRB5CCNAME=FILE:/tmp/forge-bind-gss-cc
+            kinit -kt /root/dns.keytab foremanproxy/{{ ansible_facts['fqdn'] }}@EXAMPLE.TEST
+            printf 'server 127.0.0.1\nupdate add forge-bind-gss.example.test 60 A 192.0.2.9\nsend\n' | nsupdate -g
+            dig +short @127.0.0.1 forge-bind-gss.example.test
+            printf 'server 127.0.0.1\nupdate delete forge-bind-gss.example.test A\nsend\n' | nsupdate -g
+          args:
+            executable: /bin/bash
+          register: bind_gss_selftest
+          changed_when: false
+
+        - name: Assert the record was created through GSS-TSIG
+          ansible.builtin.assert:
+            that:
+              - "'192.0.2.9' in bind_gss_selftest.stdout_lines"
+            fail_msg: "GSS-TSIG self-test failed: nsupdate -g did not create the record. Output: {{ bind_gss_selftest.stdout }}{{ bind_gss_selftest.stderr }}"
+      always:
+        - name: Remove the self-test credential cache
+          ansible.builtin.file:
+            path: /tmp/forge-bind-gss-cc
+            state: absent
+
+    - name: Show the deploy command for the nsupdate_gss DNS provider
+      when: bind_gss | default(false)
+      ansible.builtin.debug:
+        msg: |
+          ./foremanctl deploy --add-feature dns --dns-provider nsupdate_gss --dns-server 127.0.0.1 \
+            --dns-tsig-keytab /root/dns.keytab \
+            --dns-tsig-principal foremanproxy/{{ ansible_facts['fqdn'] }}@EXAMPLE.TEST \
+            --dns-tsig-krb5-conf /root/krb5-dns.conf

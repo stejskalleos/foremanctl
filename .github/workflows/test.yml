@@ -134,7 +134,7 @@ jobs:
           ./forge remote-database
       - name: Configure bind
         run: |
-          ./forge bind
+          ./forge bind ${{ matrix.box == 'centos/stream10' && matrix.database == 'internal' && matrix.security == 'none' && matrix.certificate_source == 'default' && '--gss' || '' }}
       - name: Configure repositories
         run: |
           ./forge setup-repositories

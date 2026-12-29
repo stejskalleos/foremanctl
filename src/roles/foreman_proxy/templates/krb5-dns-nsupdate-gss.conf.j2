@@ -1,0 +1,5 @@
+# Managed by foremanctl for the nsupdate_gss DNS provider.
+# Pass --dns-tsig-krb5-conf to use your own configuration instead.
+[libdefaults]
+  default_realm = {{ foreman_proxy_dns_tsig_principal.split('@') | last }}
+  dns_lookup_kdc = true

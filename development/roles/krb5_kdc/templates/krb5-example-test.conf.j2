@@ -1,0 +1,7 @@
+[libdefaults]
+  default_realm = EXAMPLE.TEST
+  dns_lookup_kdc = false
+[realms]
+  EXAMPLE.TEST = {
+    kdc = {{ ansible_facts['fqdn'] }}
+  }

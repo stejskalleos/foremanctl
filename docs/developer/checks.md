@@ -17,7 +17,7 @@ Please update this file as check usage evolves.
 ### check_features
 - **Description**: Ensures that all foremanctl features requested (via the `--feature` flag) are valid.
 - **Fail state**: Fails when requested features are not recognized by foremanctl.
-- **Rationale**: This check handles input sanitization for `--feature`.
+- **Rationale**: This check handles input sanitization for `--feature`. It also validates that `--dns-provider nsupdate_gss` has a principal with a realm, an existing keytab, and a krb5 snippet without include directives.
 
 ### check_foreman_api
 - **Description**: Pings Foreman API (/api/v2/ping) to verify it responds. Verifies foreman_tasks service status is 'ok' when Katello/content feature is enabled.

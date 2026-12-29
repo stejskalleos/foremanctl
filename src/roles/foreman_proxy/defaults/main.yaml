@@ -101,6 +101,11 @@ foreman_proxy_dhcp_kea_ca_certificate: null # noqa: no-empty-defaults
 foreman_proxy_dns_provider_list:
   - dns_nsupdate
   - dns_infoblox
+  - dns_nsupdate_gss
 foreman_proxy_dns_provider: "{{ undef(hint='You must specify a DNS provider to use') }}"
 foreman_proxy_dns_provider_name: "dns_{{ foreman_proxy_dns_provider }}"
 foreman_proxy_dns_ttl: 86400
+# GSS-TSIG (nsupdate_gss) DNS provider settings
+foreman_proxy_dns_tsig_keytab: null # noqa: no-empty-defaults
+foreman_proxy_dns_tsig_principal: null # noqa: no-empty-defaults
+foreman_proxy_dns_tsig_krb5_conf: null # noqa: no-empty-defaults

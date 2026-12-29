@@ -1,0 +1,134 @@
+---
+- name: Check the Smart Proxy DNS feature
+  hosts:
+    - quadlet
+  become: true
+  vars_files:
+    - "{{ playbook_dir }}/../../../src/vars/certificates.yml"
+  vars:
+    dns_check_fqdn: dns-check.example.test
+    dns_check_ip: 192.0.2.50
+    dns_check_keep: false
+    dns_check_base_url: "https://{{ ansible_facts['fqdn'] }}:8443"
+    dns_check_ptr: "{{ (dns_check_ip.split('.') | reverse | join('.')) ~ '.in-addr.arpa' }}"
+    dns_check_uri_defaults: &dns_check_uri_defaults
+      client_cert: "{{ client_certificate }}"
+      client_key: "{{ client_key }}"
+      ca_path: "{{ server_ca_certificate }}"
+      status_code: [200, 400, 404, 409, 500]
+  tasks:
+    - name: Check the dns feature is enabled in the Smart Proxy
+      ansible.builtin.uri:
+        url: "{{ dns_check_base_url }}/v2/features"
+        client_cert: "{{ client_certificate }}"
+        client_key: "{{ client_key }}"
+        ca_path: "{{ server_ca_certificate }}"
+        return_content: true
+      register: dns_check_features
+
+    - name: Record the features check
+      ansible.builtin.set_fact:
+        dns_check_results: >-
+          {{ [{'name': 'features', 'ok': dns_check_features.json.dns.state | default('') == 'running',
+               'detail': 'state=' ~ (dns_check_features.json.dns.state | default('missing')) ~
+                         ' use_provider=' ~ (dns_check_features.json.dns.settings.use_provider | default('n/a'))}] }}
+
+    - name: Create the A record
+      ansible.builtin.uri:
+        <<: *dns_check_uri_defaults
+        url: "{{ dns_check_base_url }}/dns/"
+        method: POST
+        body_format: form-urlencoded
+        body:
+          fqdn: "{{ dns_check_fqdn }}"
+          value: "{{ dns_check_ip }}"
+          type: A
+      register: dns_check_a_create
+
+    - name: Look up the A record
+      ansible.builtin.command: "dig +short @127.0.0.1 {{ dns_check_fqdn }} A"
+      register: dns_check_a_dig
+      changed_when: false
+
+    - name: Create the PTR record
+      ansible.builtin.uri:
+        <<: *dns_check_uri_defaults
+        url: "{{ dns_check_base_url }}/dns/"
+        method: POST
+        body_format: form-urlencoded
+        body:
+          fqdn: "{{ dns_check_fqdn }}"
+          value: "{{ dns_check_ptr }}"
+          type: PTR
+      register: dns_check_ptr_create
+
+    - name: Look up the PTR record
+      ansible.builtin.command: "dig +short @127.0.0.1 {{ dns_check_ptr }} PTR"
+      register: dns_check_ptr_dig
+      changed_when: false
+
+    - name: Record the create checks
+      ansible.builtin.set_fact:
+        dns_check_results: >-
+          {{ dns_check_results + [
+            {'name': 'A create', 'ok': dns_check_a_dig.stdout | trim == dns_check_ip,
+             'detail': 'http=' ~ dns_check_a_create.status ~ ' dig=' ~ (dns_check_a_dig.stdout | trim)},
+            {'name': 'PTR create', 'ok': dns_check_ptr_dig.stdout | trim == dns_check_fqdn ~ '.',
+             'detail': 'http=' ~ dns_check_ptr_create.status ~ ' dig=' ~ (dns_check_ptr_dig.stdout | trim)}] }}
+
+    - name: Delete the records and verify they are gone
+      when: not dns_check_keep
+      block:
+        - name: Delete the A record
+          ansible.builtin.uri:
+            <<: *dns_check_uri_defaults
+            url: "{{ dns_check_base_url }}/dns/{{ dns_check_fqdn }}/A"
+            method: DELETE
+          register: dns_check_a_delete
+
+        - name: Look up the deleted A record
+          ansible.builtin.command: "dig +short @127.0.0.1 {{ dns_check_fqdn }} A"
+          register: dns_check_a_gone
+          changed_when: false
+
+        - name: Delete the PTR record
+          ansible.builtin.uri:
+            <<: *dns_check_uri_defaults
+            url: "{{ dns_check_base_url }}/dns/{{ dns_check_ptr }}/PTR"
+            method: DELETE
+          register: dns_check_ptr_delete
+
+        - name: Look up the deleted PTR record
+          ansible.builtin.command: "dig +short @127.0.0.1 {{ dns_check_ptr }} PTR"
+          register: dns_check_ptr_gone
+          changed_when: false
+
+        - name: Record the delete checks
+          ansible.builtin.set_fact:
+            dns_check_results: >-
+              {{ dns_check_results + [
+                {'name': 'A delete', 'ok': dns_check_a_gone.stdout | trim == '',
+                 'detail': 'http=' ~ dns_check_a_delete.status ~ ' dig=' ~ (dns_check_a_gone.stdout | trim)},
+                {'name': 'PTR delete', 'ok': dns_check_ptr_gone.stdout | trim == '',
+                 'detail': 'http=' ~ dns_check_ptr_delete.status ~ ' dig=' ~ (dns_check_ptr_gone.stdout | trim)}] }}
+
+    - name: Show the results
+      ansible.builtin.debug:
+        msg: "{{ 'PASS' if item.ok else 'FAIL' }}: {{ item.name }} ({{ item.detail }})"
+      loop: "{{ dns_check_results }}"
+
+    - name: Collect the Smart Proxy log after a failure
+      ansible.builtin.command: journalctl -u foreman-proxy -n 30 --no-pager
+      register: dns_check_journal
+      changed_when: false
+      when: dns_check_results | rejectattr('ok') | list | length > 0
+
+    - name: Show the Smart Proxy log
+      ansible.builtin.debug:
+        var: dns_check_journal.stdout_lines
+      when: dns_check_journal is not skipped
+
+    - name: Fail when a check failed
+      ansible.builtin.assert:
+        that: dns_check_results | rejectattr('ok') | list | length == 0
+        fail_msg: "At least one DNS check failed; the HTTP status alone is not trusted, see the dig results above."

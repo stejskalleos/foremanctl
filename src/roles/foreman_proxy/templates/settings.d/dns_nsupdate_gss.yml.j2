@@ -1,0 +1,5 @@
+---
+:enabled: {{ feature_enabled }}
+:dns_server: {{ foreman_proxy_dns_server | to_json }}
+:dns_tsig_keytab: /etc/foreman-proxy/dns.keytab
+:dns_tsig_principal: {{ foreman_proxy_dns_tsig_principal | to_json }}

@@ -1,2 +1,10 @@
 ---
 help: Setup BIND
+variables:
+  bind_gss:
+    parameter: --gss
+    help: >-
+      Also set up a Kerberos KDC (realm EXAMPLE.TEST) on the VM and let BIND
+      accept GSS-TSIG signed updates, for the nsupdate_gss DNS provider.
+    action: store_true
+    persist: false

@@ -1,0 +1,61 @@
+---
+# Included unconditionally from main.yaml so that switching the DNS provider or
+# removing the dns feature also removes the keytab and krb5 configuration.
+- name: Configure GSS-TSIG credentials for the nsupdate_gss DNS provider
+  when:
+    - enabled_features | has_feature('dns')
+    - foreman_proxy_dns_provider | default('') == 'nsupdate_gss'
+  notify:
+    - Restart Foreman Proxy
+    - Refresh Foreman Proxy
+  block:
+    - name: Create secret for the GSS-TSIG keytab
+      containers.podman.podman_secret:
+        state: present
+        name: foreman-proxy-dns-nsupdate-gss-keytab
+        path: "{{ foreman_proxy_dns_tsig_keytab }}"
+
+    - name: Create secret for the provided GSS-TSIG krb5 configuration
+      containers.podman.podman_secret:
+        state: present
+        name: foreman-proxy-dns-nsupdate-gss-krb5-conf
+        path: "{{ foreman_proxy_dns_tsig_krb5_conf }}"
+      when: foreman_proxy_dns_tsig_krb5_conf is truthy
+
+    - name: Create secret for the generated GSS-TSIG krb5 configuration
+      containers.podman.podman_secret:
+        state: present
+        name: foreman-proxy-dns-nsupdate-gss-krb5-conf
+        data: "{{ lookup('ansible.builtin.template', 'krb5-dns-nsupdate-gss.conf.j2') }}"
+      when: foreman_proxy_dns_tsig_krb5_conf is not truthy
+
+    - name: Mount the GSS-TSIG keytab and krb5 configuration
+      ansible.builtin.copy:
+        dest: /etc/containers/systemd/foreman-proxy.container.d/dns-nsupdate-gss-krb5.conf
+        content: |
+          [Container]
+          Secret=foreman-proxy-dns-nsupdate-gss-keytab,type=mount,target=/etc/foreman-proxy/dns.keytab,uid={{ foreman_proxy_container_uid }},mode=0400
+          Secret=foreman-proxy-dns-nsupdate-gss-krb5-conf,type=mount,target=/etc/krb5.conf.d/foreman-proxy-dns-gss.conf,mode=0444
+          Environment=KRB5CCNAME=FILE:/tmp/krb5cc_foreman_proxy
+        mode: '0644'
+        owner: root
+        group: root
+
+- name: Remove GSS-TSIG credentials when nsupdate_gss is not used
+  when: not (enabled_features | has_feature('dns') and foreman_proxy_dns_provider | default('') == 'nsupdate_gss')
+  notify:
+    - Restart Foreman Proxy
+    - Refresh Foreman Proxy
+  block:
+    - name: Remove the GSS-TSIG mount drop-in
+      ansible.builtin.file:
+        path: /etc/containers/systemd/foreman-proxy.container.d/dns-nsupdate-gss-krb5.conf
+        state: absent
+
+    - name: Remove the GSS-TSIG secrets
+      containers.podman.podman_secret:
+        state: absent
+        name: "{{ item }}"
+      loop:
+        - foreman-proxy-dns-nsupdate-gss-keytab
+        - foreman-proxy-dns-nsupdate-gss-krb5-conf

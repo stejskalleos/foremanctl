@@ -1,0 +1,19 @@
+---
+help: |
+  Create and delete an A and a PTR record through the Smart Proxy DNS API and verify them with dig.
+  Works with any DNS provider; PASS or FAIL is decided by dig, not by the HTTP status.
+
+variables:
+  dns_check_fqdn:
+    parameter: --fqdn
+    help: Record name to create.
+    persist: false
+  dns_check_ip:
+    parameter: --ip
+    help: IPv4 address the record points to.
+    persist: false
+  dns_check_keep:
+    parameter: --keep
+    help: Keep the records after the check.
+    action: store_true
+    persist: false

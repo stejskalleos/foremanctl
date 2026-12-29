@@ -212,9 +212,10 @@ def test_proxy_serves_chain_with_root_only_trust(server, server_fqdn, certificat
 
 
 @pytest.mark.feature('dns')
-def test_dns_provider(proxy_v2_features):
+def test_dns_provider(proxy_v2_features, obsah_params):
     settings = proxy_v2_features['dns'].get('settings', {})
-    assert settings.get('use_provider') == 'dns_nsupdate'
+    expected = 'dns_' + obsah_params.get('foreman_proxy_dns_provider', 'nsupdate')
+    assert settings.get('use_provider') == expected
 
 
 @pytest.mark.feature('dns')

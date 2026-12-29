@@ -118,6 +118,11 @@ PROVIDER_MIGRATIONS = {
                 'dns_server': 'foreman_proxy_dns_server',
                 'keyfile': 'foreman_proxy_dns_nsupdate_keyfile',
             },
+            'nsupdate_gss': {
+                'dns_server': 'foreman_proxy_dns_server',
+                'dns_tsig_keytab': 'foreman_proxy_dns_tsig_keytab',
+                'dns_tsig_principal': 'foreman_proxy_dns_tsig_principal',
+            },
         },
     },
 }
@@ -218,6 +223,8 @@ PARAMETER_MAP = {
      ('foreman_proxy', 'dns_provider'): 'IGNORE',
      ('foreman_proxy', 'dns_server'): 'IGNORE',
      ('foreman_proxy', 'keyfile'): 'IGNORE',
+     ('foreman_proxy', 'dns_tsig_keytab'): 'IGNORE',
+     ('foreman_proxy', 'dns_tsig_principal'): 'IGNORE',
      ('foreman_proxy::plugin::dhcp::infoblox', 'username'): 'foreman_proxy_dhcp_infoblox_username',
      ('foreman_proxy::plugin::dhcp::infoblox', 'password'): 'foreman_proxy_dhcp_infoblox_password',
      ('foreman_proxy::plugin::dhcp::infoblox', 'dns_view'): 'foreman_proxy_dhcp_infoblox_dns_view',
@@ -426,6 +433,13 @@ def apply_mappings(old_config, old_tuning='default', old_scenario='katello'):
         warnings.append(
             'foreman_proxy::tftp_managed has no foremanctl-managed service equivalent. '
             'Keep the existing TFTP service; foremanctl creates and configures its shared directory when enabled.'
+        )
+
+    if result.get('foreman_proxy_dns_provider') == 'nsupdate_gss':
+        warnings.append(
+            'foreman_proxy::dns_provider nsupdate_gss: the host /etc/krb5.conf is not migrated. '
+            'Without --dns-tsig-krb5-conf the realm is taken from the principal and the KDC is found through DNS SRV records. '
+            'The keytab is read from foreman_proxy_dns_tsig_keytab on every deployment, so keep it in place.'
         )
 
     if result.get('features') and 'tftp' in result['features']:

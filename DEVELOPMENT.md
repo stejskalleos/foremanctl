@@ -103,6 +103,8 @@ Additonally, you can run [smoker](https://github.com/theforeman/smoker) based te
 ./forge smoker
 ```
 
+To test the `nsupdate_gss` DNS provider, see [DNS nsupdate_gss](docs/developer/dns-nsupdate-gss.md).
+
 ## Service Configuration
 
 Configuration files for services are stored as [podman secrets](https://docs.podman.io/en/latest/markdown/podman-secret-create.1.html) and mounted into the container at the expected locations. These configuration files can be listed:
